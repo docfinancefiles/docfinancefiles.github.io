@@ -387,8 +387,18 @@
     background:linear-gradient(90deg,transparent,rgba(70,50,20,.28) 42%,rgba(40,28,10,.5) 50%,rgba(70,50,20,.28) 58%,transparent);
   }
   .book-obj.single .spine-crease{display:none}
-  .leaf{position:absolute;top:0;left:50%;width:50%;height:100%;transform-origin:left center;transform-style:preserve-3d;will-change:transform}
-  .spage{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;will-change:transform}
+  .leaf{position:absolute;top:0;left:50%;width:50%;height:100%;transform-origin:left center;transform-style:preserve-3d}
+  .spage{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d}
+  /* a flipping page is a chain of narrow strips, each bent by physics;
+     every strip clips its slice of the page, front and back */
+  .seg-wrap{position:absolute;inset:0;transform-style:preserve-3d;visibility:hidden}
+  .seg{position:absolute;top:0;height:100%;transform-origin:left center;transform-style:preserve-3d}
+  .seg-clip{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .seg-clip.back{transform:rotateY(180deg)}
+  .seg-face{right:auto;will-change:auto}
+  .seg-shade{position:absolute;inset:0;background:#140d04;opacity:0;pointer-events:none;z-index:6}
+  .seg-edge{position:absolute;left:100%;top:2px;bottom:2px;width:3px;transform-origin:left center;
+    transform:rotateY(90deg);background:linear-gradient(180deg,#f4ead2,#d9c9a4);backface-visibility:hidden}
   .face{
     position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
     padding:clamp(18px,3.2vw,36px) clamp(18px,3.4vw,40px) clamp(30px,4vw,44px);
@@ -605,7 +615,7 @@
   <!-- LIBRARY: 45 real case books -->
   <section id="library">
     <div class="file-head reveal"><span class="file-no">THE LIBRARY</span><h2>45 real case books</h2></div>
-    <p class="section-lede reveal">Every book below is a true story — a real company, a real fraud, real money gone. Tap any 3D book to pick it up — then drag or flick its pages with your hand — they bend, lag, overshoot and settle with real paper physics, just like a real book. Every page opens with an anime-style picture that shows that page's whole story, and the words below it tell the same story. New documentaries from these files premiere on <a href="https://www.youtube.com/@DocFinanceFiles" target="_blank" rel="noopener" style="color:var(--gold);font-weight:600">youtube.com/@DocFinanceFiles</a>.</p>
+    <p class="section-lede reveal">Every book below is a true story — a real company, a real fraud, real money gone. Tap any 3D book to pick it up — then drag or flick its pages with your hand — the sheet itself bends and curls strip by strip, lags behind your finger, slips, falls by gravity and slaps down — real paper physics, just like a real book. Every page opens with an anime-style picture that shows that page's whole story, and the words below it tell the same story. New documentaries from these files premiere on <a href="https://www.youtube.com/@DocFinanceFiles" target="_blank" rel="noopener" style="color:var(--gold);font-weight:600">youtube.com/@DocFinanceFiles</a>.</p>
 
     <div class="lib-tools reveal">
       <input class="lib-search" id="libSearch" type="search" placeholder="Search a case — try Madoff, crypto, bank…" aria-label="Search case books" />
@@ -727,7 +737,7 @@
         <div class="reader-page-no" id="readerPageNo">Cover</div>
         <div class="swipe-hint">
           <svg width="20" height="15" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3 3 9l5 6M16 3l5 6-5 6"/></svg>
-          <span id="swipeHintText">Drag or flick the page — real paper physics will carry it</span>
+          <span id="swipeHintText">Drag or flick — the page bends, curls and slips like real paper</span>
         </div>
       </div>
       <button class="page-btn" id="pageNext" type="button" aria-label="Next page">›</button>
@@ -1626,6 +1636,7 @@ var BOOKS = [
     bookEl.innerHTML = html;
     stage.appendChild(bookEl);
     layout(false);
+    prepareNeighbors();
   }
 
   function leafEl(l){ return bookEl.querySelector('[data-leaf="' + l + '"]'); }
@@ -1642,7 +1653,8 @@ var BOOKS = [
   }
   function layout(keepTransform){
     if (!bookEl) return;
-    bookEl.querySelectorAll(".face").forEach(function(f){ f.style.transform = ""; });
+    bookEl.querySelectorAll(".face").forEach(function(f){ f.style.transform = ""; f.style.visibility = ""; });
+    bookEl.querySelectorAll(".seg-wrap").forEach(function(w){ w.style.visibility = "hidden"; });
     bookEl.querySelectorAll(".shade").forEach(function(sh){ sh.style.background = ""; });
     bookEl.style.setProperty("--desk-shadow", ".8");
     var leaves = pages.length / 2, i, el;
@@ -1686,21 +1698,21 @@ var BOOKS = [
     btnPrev.disabled = atStart || animating;
     btnNext.disabled = atEnd || animating;
     progress.style.width = (visiblePage() / (pages.length - 1) * 100) + "%";
-    hintText.textContent = atStart ? "Drag or flick the page — real paper physics will carry it" :
+    hintText.textContent = atStart ? "Drag or flick — the page bends, curls and slips like real paper" :
       atEnd ? "Drag or flick right to go back through the book" :
-      "Drag past the middle or flick · the page falls by gravity";
+      "Drag past the middle or flick · let go and gravity decides";
   }
 
-  /* ---------- paper physics ----------
-     A page is a hinged sheet with mass. While your finger holds it, a
-     spring pulls it toward your hand so it lags and bends like real
-     paper; when you let go it keeps its velocity (inertia), gravity
-     pulls it down to whichever side it has passed, air drag slows it,
-     and it slaps, bounces once and settles on the stack. A hard flick
-     carries enough energy to riffle the next page too. Grabbing a page
-     mid-flight catches it. q = 0 page flat on the right, 1 flat left. */
-  var phys = null, physRaf = 0;
-  var GRAV = 4.2; /* gravity torque on the hinged page */
+  /* ---------- paper physics: a bending sheet, not a board ----------
+     The flipping page is a chain of narrow strips joined like real
+     paper. Every joint has bending stiffness (the sheet wants to be
+     flat), gravity pulls every strip down, air drag pushes hardest
+     against the flat of the sheet, and your finger holds only the
+     free edge through a soft spring — so the page peels up, curls,
+     lags behind your hand, slips, whips over, falls to whichever
+     side it has passed, slaps and settles. Grab it mid-flight and
+     you catch it. The hard cover bends far less than inner pages. */
+  var phys = null, physRaf = 0, prepTimer = null, segUid = 0;
 
   function flippedFloat(){
     if (!phys) return mode === "spread" ? flipped : pageIdx;
@@ -1711,8 +1723,10 @@ var BOOKS = [
     var lw = 3 + Math.max(0, Math.min(total, ff)) * 2.4;
     var rw = 3 + Math.max(0, total - Math.max(0, Math.min(total, ff))) * 2.4;
     var sl = bookEl.querySelector(".stack-l"), sr = bookEl.querySelector(".stack-r");
-    sl.style.width = lw + "px"; sl.style.left = (-lw + 3) + "px"; sl.style.opacity = ff > 0.02 ? 1 : 0;
-    sr.style.width = rw + "px"; sr.style.right = (-rw + 3) + "px"; sr.style.opacity = ff < total - 0.02 ? 1 : 0;
+    sl.style.width = lw + "px"; sl.style.left = (-lw + 3) + "px";
+    sl.style.opacity = ff <= 0.85 ? 0 : Math.min(1, (ff - 0.85) / 0.15);
+    sr.style.width = rw + "px"; sr.style.right = (-rw + 3) + "px";
+    sr.style.opacity = ff <= total - 1 ? 1 : Math.max(0, 1 - (ff - (total - 1)) / 0.2);
   }
   function shiftTarget(ff){
     if (mode !== "spread") return 0;
@@ -1727,95 +1741,275 @@ var BOOKS = [
     return dir > 0 ? (pageIdx + 1 < pages.length ? pageEl(pageIdx + 1) : null)
                    : (pageIdx - 1 >= 0 ? pageEl(pageIdx - 1) : null);
   }
-  function renderPhys(){
-    var q = phys.q, lift = Math.sin(Math.PI * q);
-    var bend = Math.max(-1, Math.min(1, phys.v * 0.30 + (phys.target !== null ? (phys.target - q) * 1.7 : 0)));
-    var twist = phys.grabY * lift * 5;
-    phys.el.style.transform = "rotateY(" + (-180 * q) + "deg) rotateX(" + twist.toFixed(2) + "deg)";
-    var skew = (bend * lift * 3.2).toFixed(2);
-    if (phys.faceF) phys.faceF.style.transform = "skewY(" + skew + "deg)";
-    if (phys.faceB) phys.faceB.style.transform = "rotateY(180deg) skewY(" + (-skew) + "deg)";
-    phys.el.querySelectorAll(".shade").forEach(function(sh){
-      sh.style.opacity = lift * 0.5;
-      var x = 8 + q * 64;
-      sh.style.background = "linear-gradient(100deg,rgba(30,20,5,.5) " + x + "%,rgba(255,250,230,.38) " +
-        (x + 16) + "%,rgba(30,20,5,.42) " + (x + 34) + "%,transparent " + (x + 52) + "%)";
-    });
-    if (phys.neighbor) { /* air pushed ahead of the page lifts the next sheet */
-      var nl = lift * Math.min(0.055, 0.018 + Math.abs(phys.v) * 0.013);
-      phys.neighbor.style.visibility = "visible";
-      phys.neighbor.style.transform = "rotateY(" + (phys.dir > 0 ? -180 * nl : -180 + 180 * nl) + "deg)";
-    }
-    setStacks(flippedFloat());
-    bookEl.style.transform = "translateX(" + phys.shift.toFixed(2) + "%) rotateZ(" + phys.wobble.toFixed(3) + "deg)";
-    var lk = Math.round(flippedFloat());
-    if (lk !== phys.labelKey) { phys.labelKey = lk; updateReaderUI(); }
-    bookEl.style.setProperty("--desk-shadow", (0.55 + lift * 0.45).toFixed(2));
+  function flippableEl(dir){
+    var leaves = pages.length / 2;
+    if (mode === "spread") return dir > 0 ? (flipped < leaves ? leafEl(flipped) : null)
+                                          : (flipped > 0 ? leafEl(flipped - 1) : null);
+    return dir > 0 ? (pageIdx < pages.length - 1 ? pageEl(pageIdx) : null)
+                   : (pageIdx > 0 ? pageEl(pageIdx - 1) : null);
   }
-  function startPhys(el, dir, q, v, grabY, chain){
+
+  /* Build the strip chain for one leaf/page: each strip clips its own
+     slice of the front face and of the back face, so text and the
+     anime picture bend with the sheet. Built ahead of time, while
+     the reader is reading, so the flip itself never hitches. */
+  function ensureSeg(el){
+    if (!el || el._seg) return el && el._seg;
+    var faces = [];
+    for (var c = 0; c < el.children.length; c++)
+      if (el.children[c].classList.contains("face")) faces.push(el.children[c]);
+    var pageW = el.clientWidth;
+    if (!pageW || faces.length < 2) return null;
+    var n = pageW >= 400 ? 14 : pageW >= 300 ? 12 : 11;
+    var stripW = pageW / n;
+    var wrap = document.createElement("div");
+    wrap.className = "seg-wrap";
+    var strips = [], shadeF = [], shadeB = [], parent = wrap;
+    function slice(face, offsetPx){
+      var clone = face.cloneNode(true);
+      var sh = clone.querySelector(".shade");
+      if (sh) sh.remove();
+      clone.classList.add("seg-face");
+      clone.setAttribute("aria-hidden", "true");
+      clone.style.width = pageW + "px";
+      clone.style.left = offsetPx + "px";
+      clone.style.height = "100%";
+      clone.style.transform = "none";
+      clone.style.visibility = "";
+      clone.querySelectorAll("button,a").forEach(function(b){ b.setAttribute("tabindex", "-1"); });
+      var uid = ++segUid, idMap = {};
+      clone.querySelectorAll("[id]").forEach(function(el){
+        idMap[el.id] = el.id + "-g" + uid;
+        el.id = idMap[el.id];
+      });
+      var olds = Object.keys(idMap);
+      if (olds.length) clone.querySelectorAll("*").forEach(function(el){
+        for (var a = 0; a < el.attributes.length; a++) {
+          var val = el.attributes[a].value;
+          if (val.indexOf("url(#") === -1) continue;
+          olds.forEach(function(old){ val = val.split("url(#" + old + ")").join("url(#" + idMap[old] + ")"); });
+          el.attributes[a].value = val;
+        }
+      });
+      return clone;
+    }
+    for (var i = 0; i < n; i++) {
+      var seg = document.createElement("div");
+      seg.className = "seg";
+      seg.style.width = (stripW + 1) + "px"; /* 1px overlap: no hairline gaps */
+      seg.style.left = (i === 0 ? 0 : stripW - 1) + "px";
+      var clipF = document.createElement("div"); clipF.className = "seg-clip front";
+      var clipB = document.createElement("div"); clipB.className = "seg-clip back";
+      var shF = document.createElement("div"); shF.className = "seg-shade";
+      var shB = document.createElement("div"); shB.className = "seg-shade";
+      clipF.appendChild(slice(faces[0], -i * stripW)); clipF.appendChild(shF);
+      clipB.appendChild(slice(faces[1], -(n - 1 - i) * stripW)); clipB.appendChild(shB);
+      seg.appendChild(clipF); seg.appendChild(clipB);
+      if (i === n - 1) {
+        var edge = document.createElement("div"); edge.className = "seg-edge";
+        seg.appendChild(edge);
+      }
+      parent.appendChild(seg);
+      parent = seg;
+      strips.push(seg); shadeF.push(shF); shadeB.push(shB);
+    }
+    el.appendChild(wrap);
+    el._seg = { wrap: wrap, strips: strips, shadeF: shadeF, shadeB: shadeB, n: n };
+    return el._seg;
+  }
+  function prepareNeighbors(){
+    clearTimeout(prepTimer);
+    var book = bookEl;
+    var queue = [flippableEl(1), flippableEl(-1)].filter(function(el){ return el && !el._seg; });
+    var step = function(){
+      if (!queue.length || phys || bookEl !== book || !reader.classList.contains("open")) return;
+      ensureSeg(queue.shift());
+      prepTimer = setTimeout(step, 130);
+    };
+    prepTimer = setTimeout(step, 130);
+  }
+
+  function startPhys(el, dir, opts){
+    opts = opts || {};
+    var seg = ensureSeg(el);
+    if (!seg) return false;
     el.style.zIndex = 60; el.style.visibility = "visible";
-    phys = { el: el, dir: dir, q: q, v: v, target: null, grabY: grabY || 0,
-      base: mode === "spread" ? flipped : pageIdx, chain: chain || 0,
-      shift: shiftTarget(flipped), shiftV: 0, wobble: 0, wobbleV: 0,
-      neighbor: neighborEl(dir), last: performance.now(),
-      faceF: el.querySelector(".face.front"), faceB: el.querySelector(".face.back") };
+    el.querySelectorAll(":scope > .face").forEach(function(f){ f.style.visibility = "hidden"; });
+    seg.wrap.style.visibility = "visible";
+    var n = seg.n, ds = 1 / n, pts = [], vel = [], i, s;
+    for (i = 0; i <= n; i++) {
+      pts.push({ x: dir > 0 ? i * ds : -i * ds, z: 0 });
+      vel.push({ x: 0, z: 0 });
+    }
+    if (opts.impulse) for (i = 0; i <= n; i++) {
+      s = i / n;
+      vel[i].z = opts.impulse * s;
+      vel[i].x = -dir * opts.impulse * 0.45 * s * s;
+    }
+    var idx = parseInt(el.getAttribute(mode === "spread" ? "data-leaf" : "data-page"), 10);
+    var lastIdx = mode === "spread" ? pages.length / 2 - 1 : pages.length - 1;
+    phys = {
+      el: el, seg: seg, dir: dir, n: n, ds: ds, pts: pts, vel: vel,
+      q: dir > 0 ? 0 : 1, mean: dir > 0 ? 0 : Math.PI, maxZ: 0,
+      target: null, targetGoal: null,
+      motor: opts.motor ? { t: 0, dur: opts.dur || 0.46 } : null,
+      grabY: opts.grabY || 0, grabYGoal: opts.grabY || 0,
+      base: mode === "spread" ? flipped : pageIdx, chain: opts.chain || 0,
+      shift: shiftTarget(mode === "spread" ? flipped : pageIdx), shiftV: 0,
+      wobble: 0, wobbleV: 0, slapped: false, landV: 0, freeTime: 0,
+      kbMul: (idx === 0 || idx === lastIdx) ? 2.4 : 1, /* hard cover */
+      handFlick: false,
+      neighbor: neighborEl(dir), last: performance.now(), labelKey: -1
+    };
+    if (phys.neighbor) phys.neighbor.style.visibility = "visible";
     animating = true; updateReaderUI();
     cancelAnimationFrame(physRaf);
     physRaf = requestAnimationFrame(stepPhys);
     renderPhys();
+    return true;
   }
   function cancelPhys(){
     cancelAnimationFrame(physRaf);
     phys = null; animating = false;
   }
-  function finishPhys(endQ, landV){
-    var dir = phys.dir, chain = phys.chain;
-    if (mode === "spread") flipped = phys.base + (endQ === 1 && dir > 0 ? 1 : endQ === 0 && dir < 0 ? -1 : 0);
-    else pageIdx = phys.base + (endQ === 1 && dir > 0 ? 1 : endQ === 0 && dir < 0 ? -1 : 0);
+  function finishPhys(endSide){
+    var dir = phys.dir, chain = phys.chain, landV = phys.landV, handFlick = phys.handFlick;
+    var changed = (dir > 0 && endSide === 1) || (dir < 0 && endSide === 0);
+    if (changed) { if (mode === "spread") flipped += dir; else pageIdx += dir; }
     cancelPhys();
     layout(false);
-    /* a hard flick still has energy: it riffles the next page */
-    var leaves = pages.length / 2;
-    var more = mode === "spread" ? (dir > 0 ? flipped < leaves : flipped > 0)
-                                 : (dir > 0 ? pageIdx < pages.length - 1 : pageIdx > 0);
-    if (more && chain < 2 && Math.abs(landV) > 2.9 && !reduced) {
-      var el = mode === "spread" ? leafEl(dir > 0 ? flipped : flipped - 1)
-                                 : pageEl(dir > 0 ? pageIdx : pageIdx - 1);
-      startPhys(el, dir, dir > 0 ? 0 : 1, landV * 0.52, 0, chain + 1);
+    /* a hard flick still carries energy: it riffles the next page */
+    var next = changed && handFlick && landV > 2.3 && chain < 1 && !reduced ? flippableEl(dir) : null;
+    if (next) startPhys(next, dir, { motor: true, dur: 0.34, impulse: landV * 0.55, chain: chain + 1 });
+    else prepareNeighbors();
+  }
+  function renderPhys(){
+    var n = phys.n, pts = phys.pts, prevA = 0, mean = 0, i, a, delta;
+    for (i = 0; i < n; i++) {
+      a = Math.atan2(pts[i + 1].z - pts[i].z, pts[i + 1].x - pts[i].x);
+      mean += a;
+      delta = a - prevA;
+      while (delta > Math.PI) delta -= 2 * Math.PI;
+      while (delta < -Math.PI) delta += 2 * Math.PI;
+      phys.seg.strips[i].style.transform = "rotateY(" + (-delta * 180 / Math.PI).toFixed(2) + "deg)";
+      var ca = Math.max(-1, Math.min(1, Math.cos(Math.max(0, Math.min(Math.PI, a)))));
+      phys.seg.shadeF[i].style.opacity = (0.46 * Math.pow((1 - ca) / 2, 0.85)).toFixed(3);
+      phys.seg.shadeB[i].style.opacity = (0.46 * Math.pow((1 + ca) / 2, 0.85)).toFixed(3);
+      prevA = a;
     }
+    phys.mean = mean / n;
+    phys.q = Math.max(0, Math.min(1, phys.mean / Math.PI));
+    var lift = Math.sin(Math.PI * phys.q);
+    phys.el.style.transform = "rotateX(" + (phys.grabY * lift * 4).toFixed(2) + "deg)";
+    if (phys.neighbor) { /* air pushed ahead of the sheet lifts the next page */
+      var nl = lift * Math.min(0.05, 0.016 + phys.maxZ * 0.03);
+      phys.neighbor.style.transform = "rotateY(" + (phys.dir > 0 ? -180 * nl : -180 + 180 * nl) + "deg)";
+    }
+    setStacks(flippedFloat());
+    bookEl.style.transform = "translateX(" + phys.shift.toFixed(2) + "%) rotateZ(" + phys.wobble.toFixed(3) + "deg)";
+    bookEl.style.setProperty("--desk-shadow", (0.55 + lift * 0.45).toFixed(2));
+    var lk = Math.round(flippedFloat());
+    if (lk !== phys.labelKey) { phys.labelKey = lk; updateReaderUI(); }
   }
   function stepPhys(now){
     if (!phys) return;
-    var dt = Math.min(0.033, (now - phys.last) / 1000);
+    var dt = Math.min(0.05, (now - phys.last) / 1000);
     phys.last = now;
-    var steps = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / steps, i;
-    for (i = 0; i < steps; i++) {
-      var a;
-      if (phys.target !== null) {
-        /* held by the hand: spring toward the finger, gravity still pulls */
-        a = 115 * (phys.target - phys.q) - 13.5 * phys.v +
-            GRAV * 0.45 * Math.sin(2 * Math.PI * (phys.q - 0.5));
-      } else {
-        /* free: gravity toward the nearer side, air drag, inertia */
-        a = GRAV * Math.sin(2 * Math.PI * (phys.q - 0.5)) -
-            0.30 * phys.v - 0.15 * phys.v * Math.abs(phys.v);
-        if (Math.abs(phys.v) < 0.05 && Math.abs(phys.q - 0.5) < 0.03)
-          a += 0.5 * (phys.v < 0 ? -1 : 1); /* upright page tips over */
+    var free = !phys.targetGoal && !phys.motor;
+    if (free) phys.freeTime += dt; else phys.freeTime = 0;
+    /* smooth the hand's goal so sparse pointer events never jerk the sheet */
+    if (phys.targetGoal) {
+      if (!phys.target) phys.target = { x: phys.pts[phys.n].x, z: phys.pts[phys.n].z };
+      var k = 1 - Math.exp(-30 * dt);
+      phys.target.x += (phys.targetGoal.x - phys.target.x) * k;
+      phys.target.z += (phys.targetGoal.z - phys.target.z) * k;
+    } else phys.target = null;
+    phys.grabY += (phys.grabYGoal - phys.grabY) * (1 - Math.exp(-14 * dt));
+    /* gravity grows while the sheet teeters or slaps, so it always settles */
+    var boost = 1;
+    if (free && phys.freeTime > 0.85) boost = Math.min(2.4, 1 + (phys.freeTime - 0.85) * 1.5);
+    if (free && (phys.q < 0.08 || phys.q > 0.92)) boost *= 1.7;
+    var G = 8.8 * boost;
+    var n = phys.n, ds = phys.ds, pts = phys.pts, vel = phys.vel;
+    var kb = 1080 * Math.pow(n / 12, 2) * phys.kbMul;
+    var kd = 21 * Math.pow(n / 12, 2) * phys.kbMul;
+    var steps = Math.max(1, Math.min(14, Math.round(dt / (1 / 240)))), h = dt / steps, st, i, it;
+    for (st = 0; st < steps; st++) {
+      var target = phys.target, handK = 360, handC = 39;
+      if (phys.motor) {
+        phys.motor.t += h;
+        var u = Math.min(1, phys.motor.t / phys.motor.dur);
+        var ease = u * u * (3 - 2 * u);
+        var ang = phys.dir > 0 ? ease * 2.05 : Math.PI - ease * 2.05;
+        target = { x: Math.cos(ang) * 0.97, z: Math.sin(ang) * 0.97 };
+        handK = 570; handC = 33;
+        if (u >= 1) phys.motor = null;
       }
-      phys.v += a * h;
-      phys.q += phys.v * h;
-      if (phys.target !== null) {
-        if (phys.q < 0) { phys.q = 0; phys.v = Math.max(0, phys.v); }
-        if (phys.q > 1) { phys.q = 1; phys.v = Math.min(0, phys.v); }
-      } else if (phys.q <= 0 || phys.q >= 1) {
-        var endQ = phys.q <= 0 ? 0 : 1, landV = phys.v;
-        phys.q = endQ;
-        if (Math.abs(landV) > 2.9 && phys.chain < 2) { renderPhys(); finishPhys(endQ, landV); return; }
-        if (Math.abs(landV) > 0.6) { /* page slap: bounce and settle */
-          phys.v = -landV * 0.24;
-          phys.wobbleV += landV * 0.30;
-        } else { renderPhys(); finishPhys(endQ, landV); return; }
+      if (phys.kbMul > 1) { handK *= 1.2; handC *= 1.1; }
+      var prev = pts.map(function(p){ return { x: p.x, z: p.z }; });
+      var bendF = pts.map(function(){ return { x: 0, z: 0 }; });
+      for (i = 1; i < n; i++) {
+        var lx = pts[i - 1].x + pts[i + 1].x - 2 * pts[i].x;
+        var lz = pts[i - 1].z + pts[i + 1].z - 2 * pts[i].z;
+        var lvx = vel[i - 1].x + vel[i + 1].x - 2 * vel[i].x;
+        var lvz = vel[i - 1].z + vel[i + 1].z - 2 * vel[i].z;
+        bendF[i].x = kb * lx + kd * lvx;
+        bendF[i].z = kb * lz + kd * lvz;
       }
+      for (i = 1; i <= n; i++) {
+        var v = vel[i], p = pts[i];
+        var segA = Math.atan2(pts[i].z - pts[i - 1].z, pts[i].x - pts[i - 1].x);
+        var tx = Math.cos(segA), tz = Math.sin(segA), nx = -tz, nz = tx;
+        var vt = v.x * tx + v.z * tz, vn = v.x * nx + v.z * nz;
+        var vt2 = vt * Math.exp(-0.35 * h);
+        var vn2 = vn * Math.exp(-(0.9 + 0.5 * Math.abs(vn)) * h); /* air against the flat */
+        v.x = tx * vt2 + nx * vn2; v.z = tz * vt2 + nz * vn2;
+        v.z -= G * h;
+        v.x += bendF[i].x * h; v.z += bendF[i].z * h;
+        if (target && i >= n - 1) { /* the hand holds the free edge, softly */
+          var w = i === n ? 1 : 0.45;
+          v.x += (handK * (target.x - p.x) - handC * v.x) * h * w;
+          v.z += (handK * (target.z - p.z) - handC * v.z) * h * w;
+        }
+        p.x += v.x * h; p.z += v.z * h;
+      }
+      for (it = 0; it < 8; it++) {
+        pts[0].x = 0; pts[0].z = 0;
+        for (i = 1; i < n; i++) { /* bending: the sheet wants to be straight */
+          var a1 = pts[i - 1], b1 = pts[i + 1];
+          var dx1 = b1.x - a1.x, dz1 = b1.z - a1.z;
+          var d1 = Math.hypot(dx1, dz1) || 1e-9;
+          var diff1 = (d1 - 2 * ds) / d1 * 0.5 * 0.60;
+          if (i - 1 > 0) { a1.x += dx1 * diff1; a1.z += dz1 * diff1; }
+          b1.x -= dx1 * diff1; b1.z -= dz1 * diff1;
+        }
+        for (i = 1; i <= n; i++) { /* paper does not stretch */
+          var a2 = pts[i - 1], b2 = pts[i];
+          var dx2 = b2.x - a2.x, dz2 = b2.z - a2.z;
+          var d2 = Math.hypot(dx2, dz2) || 1e-9;
+          var diff2 = (d2 - ds) / d2;
+          if (i === 1) { b2.x -= dx2 * diff2; b2.z -= dz2 * diff2; }
+          else {
+            a2.x += dx2 * diff2 * 0.5; a2.z += dz2 * diff2 * 0.5;
+            b2.x -= dx2 * diff2 * 0.5; b2.z -= dz2 * diff2 * 0.5;
+          }
+        }
+        for (i = 1; i <= n; i++) if (pts[i].z < 0) pts[i].z = 0; /* the stack below */
+      }
+      phys.maxZ = 0;
+      for (i = 1; i <= n; i++) {
+        vel[i].x = (pts[i].x - prev[i].x) / h;
+        vel[i].z = (pts[i].z - prev[i].z) / h;
+        var sp = Math.hypot(vel[i].x, vel[i].z);
+        if (sp > 3.4) { vel[i].x *= 3.4 / sp; vel[i].z *= 3.4 / sp; }
+        if (pts[i].z <= 0.0005) {
+          if (vel[i].z < 0) vel[i].z = vel[i].z < -0.55 ? -vel[i].z * 0.16 : 0;
+          vel[i].x *= Math.exp(-2.5 * h);
+        }
+        if (pts[i].z > phys.maxZ) phys.maxZ = pts[i].z;
+      }
+      if (free && pts[n].z < 0.06 && vel[n].z < 0)
+        phys.landV = Math.max(phys.landV, -vel[n].z);
       /* the book body shifts and wobbles on its own springs */
       var ts = shiftTarget(flippedFloat());
       phys.shiftV += (60 * (ts - phys.shift) - 11 * phys.shiftV) * h;
@@ -1823,27 +2017,40 @@ var BOOKS = [
       phys.wobbleV += (-150 * phys.wobble - 9 * phys.wobbleV) * h;
       phys.wobble += phys.wobbleV * h;
     }
+    if (free && !phys.slapped && phys.maxZ < 0.07 && phys.landV > 1.1) {
+      phys.wobbleV += (phys.dir > 0 ? -1 : 1) * phys.landV * 0.5;
+      phys.slapped = true;
+    }
+    if (phys.maxZ > 0.2) phys.slapped = false;
     renderPhys();
+    if (free) {
+      var maxSpeed = 0;
+      for (i = 1; i <= n; i++) maxSpeed = Math.max(maxSpeed, Math.hypot(vel[i].x, vel[i].z));
+      var side = phys.mean < Math.PI / 2 ? 0 : 1;
+      if ((phys.maxZ < 0.035 && maxSpeed < 0.55 &&
+           (phys.mean < 0.22 || phys.mean > Math.PI - 0.22)) || phys.freeTime > 2.8) {
+        finishPhys(side);
+        return;
+      }
+    }
     physRaf = requestAnimationFrame(stepPhys);
   }
-  function flip(dir){ /* dir 1 = next, -1 = previous: an impulse, physics does the rest */
+  function flip(dir){ /* a hand-like pull past upright; physics does the rest */
     if (!bookEl || phys) return;
-    var leaves = pages.length / 2, el, ok;
-    if (mode === "spread") { ok = dir > 0 ? flipped < leaves : flipped > 0; el = ok ? leafEl(dir > 0 ? flipped : flipped - 1) : null; }
-    else { ok = dir > 0 ? pageIdx < pages.length - 1 : pageIdx > 0; el = ok ? pageEl(dir > 0 ? pageIdx : pageIdx - 1) : null; }
-    if (!ok) return;
+    var el = flippableEl(dir);
+    if (!el) return;
     if (reduced) {
       if (mode === "spread") flipped += dir; else pageIdx += dir;
-      layout(false); return;
+      layout(false); prepareNeighbors(); return;
     }
-    startPhys(el, dir, dir > 0 ? 0 : 1, dir > 0 ? 2.7 : -2.7, 0, 0);
+    startPhys(el, dir, { motor: true });
   }
   btnNext.addEventListener("click", function(){ flip(1); });
   btnPrev.addEventListener("click", function(){ flip(-1); });
 
-  /* hand drag: your finger holds the page through the spring; the
-     target angle comes from real geometry — where the page edge would
-     be under your hand — so the page lags, bends and twists by grip */
+  /* hand drag: your finger holds the page's free edge through the
+     soft spring, so the sheet peels, curls and slips behind it.
+     Let go and inertia + gravity decide which side it falls to. */
   var drag = null;
   function grabGeometry(ev){
     var r = bookEl.getBoundingClientRect();
@@ -1853,9 +2060,10 @@ var BOOKS = [
   }
   function targetFromPointer(ev){
     var g = grabGeometry(ev);
-    var cosT = Math.max(-1, Math.min(1, (ev.clientX - g.spineX) / g.pageW + drag.offset));
-    return Math.acos(cosT) / Math.PI;
+    var tx = Math.max(-1.01, Math.min(1.01, (ev.clientX - g.spineX) / g.pageW + drag.offset));
+    return { x: tx, z: Math.sqrt(Math.max(0.003, 1 - tx * tx)) * 0.96 };
   }
+  function clampOffset(v){ return Math.max(-0.45, Math.min(0.45, v)); }
   stage.addEventListener("pointerdown", function(ev){
     if (!bookEl) return;
     if (ev.target.closest && ev.target.closest("button,a")) return;
@@ -1863,10 +2071,11 @@ var BOOKS = [
     try { stage.setPointerCapture(ev.pointerId); } catch (e) {}
     if (phys && !reduced) { /* catch the page mid-flight */
       var g = grabGeometry(ev);
-      drag.offset = Math.cos(Math.PI * phys.q) - (ev.clientX - g.spineX) / g.pageW;
-      drag.held = true;
-      phys.grabY = g.grabY;
-      phys.target = targetFromPointer(ev);
+      drag.offset = clampOffset(phys.pts[phys.n].x - (ev.clientX - g.spineX) / g.pageW);
+      drag.held = true; drag.moved = true;
+      phys.motor = null;
+      phys.grabYGoal = g.grabY;
+      phys.targetGoal = targetFromPointer(ev);
     }
   });
   stage.addEventListener("pointermove", function(ev){
@@ -1877,23 +2086,24 @@ var BOOKS = [
     var g = grabGeometry(ev);
     if (!drag.held) {
       if (phys) return;
-      var dir = dx < 0 ? 1 : -1, leaves = pages.length / 2, el = null;
-      if (mode === "spread") el = dir > 0 ? (flipped < leaves ? leafEl(flipped) : null)
-                                          : (flipped > 0 ? leafEl(flipped - 1) : null);
-      else el = dir > 0 ? (pageIdx < pages.length - 1 ? pageEl(pageIdx) : null)
-                        : (pageIdx > 0 ? pageEl(pageIdx - 1) : null);
+      var dir = dx < 0 ? 1 : -1;
+      var el = flippableEl(dir);
       if (!el) return;
       if (reduced) { flip(dir); drag = null; return; }
-      startPhys(el, dir, dir > 0 ? 0 : 1, 0, g.grabY, 0);
-      drag.offset = Math.cos(Math.PI * phys.q) - (ev.clientX - g.spineX) / g.pageW;
+      if (!startPhys(el, dir, { grabY: g.grabY })) return;
+      drag.offset = clampOffset((dir > 0 ? 1 : -1) - (ev.clientX - g.spineX) / g.pageW);
       drag.held = true;
     }
-    if (phys) { phys.grabY = g.grabY; phys.target = targetFromPointer(ev); }
+    if (phys) { phys.grabYGoal = g.grabY; phys.targetGoal = targetFromPointer(ev); }
   });
   function endDrag(ev){
     if (!drag) return;
     var d = drag; drag = null;
-    if (d.held && phys) { phys.target = null; return; } /* let go: inertia + gravity decide */
+    if (d.held && phys) {
+      var evx = phys.vel[phys.n].x;
+      phys.handFlick = phys.dir > 0 ? evx < -1.6 : evx > 1.6;
+      phys.targetGoal = null; phys.freeTime = 0; return;
+    }
     if (!d.moved) { /* a tap on a page edge turns it */
       if (ev.target.closest && ev.target.closest("button,a")) return;
       var r = bookEl.getBoundingClientRect();
@@ -1902,7 +2112,7 @@ var BOOKS = [
   }
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", function(){
-    if (drag && drag.held && phys) phys.target = null;
+    if (drag && drag.held && phys) { phys.targetGoal = null; phys.freeTime = 0; }
     drag = null;
   });
   stage.addEventListener("click", function(ev){
@@ -1937,7 +2147,7 @@ var BOOKS = [
     if (ev.key === "ArrowRight") flip(1);
     if (ev.key === "ArrowLeft") flip(-1);
   });
-  var resizeTimer = null;
+  var resizeTimer = null, lastWinW = window.innerWidth;
   window.addEventListener("resize", function(){
     if (!reader.classList.contains("open")) return;
     clearTimeout(resizeTimer);
@@ -1947,7 +2157,15 @@ var BOOKS = [
         if (mode === "spread") pageIdx = Math.min(flipped * 2, pages.length - 1);
         else flipped = Math.min(Math.floor(pageIdx / 2), pages.length / 2);
         buildBook();
+      } else if (Math.abs(window.innerWidth - lastWinW) > 2) {
+        cancelPhys(); drag = null;
+        bookEl.querySelectorAll(".leaf,.spage").forEach(function(el){
+          if (el._seg) { el._seg.wrap.remove(); el._seg = null; }
+        });
+        layout(false);
+        prepareNeighbors();
       }
+      lastWinW = window.innerWidth;
     }, 180);
   });
 
