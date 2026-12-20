@@ -372,9 +372,10 @@
     transform-style:preserve-3d;transition:transform .65s cubic-bezier(.25,.8,.3,1);
   }
   .book-obj.single{width:min(460px,94vw,calc((100dvh - 215px)*.73));aspect-ratio:.73/1}
-  .book-obj::before{ /* soft shadow on the desk */
+  .book-obj::before{ /* soft shadow on the desk, deepens as a page lifts */
     content:"";position:absolute;left:3%;right:3%;bottom:-26px;height:44px;border-radius:50%;
     background:radial-gradient(ellipse at center,rgba(0,0,0,.78),transparent 68%);filter:blur(7px);z-index:0;
+    opacity:var(--desk-shadow,.8);
   }
   .stack{position:absolute;top:5px;bottom:5px;width:12px;z-index:1;
     background:repeating-linear-gradient(0deg,#e9dcbc 0 2px,#bfae87 2px 3px);box-shadow:0 10px 24px rgba(0,0,0,.5)}
@@ -391,7 +392,7 @@
   .face{
     position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
     padding:clamp(18px,3.2vw,36px) clamp(18px,3.4vw,40px) clamp(30px,4vw,44px);
-    display:flex;flex-direction:column;color:#2e2820;
+    display:flex;flex-direction:column;color:#2e2820;will-change:transform;
     background:
       radial-gradient(rgba(120,95,50,.07) 1px,transparent 1.4px) 0 0/7px 7px,
       linear-gradient(90deg,rgba(96,72,34,.30),rgba(96,72,34,.06) 9%,transparent 20%),
@@ -411,9 +412,12 @@
   .pg-chapter{text-align:center;font-size:clamp(1.35rem,3vw,1.8rem);font-weight:700;line-height:1.15;margin:0 0 4px;color:#33291a}
   .pg-rule{width:64px;height:2px;background:#b08a2e;margin:10px auto 14px;position:relative}
   .pg-rule::after{content:"";position:absolute;left:50%;top:-3px;width:8px;height:8px;margin-left:-4px;background:#b08a2e;transform:rotate(45deg)}
-  .plate{margin:0 0 14px;padding:10px 12px 7px;background:rgba(255,251,238,.65);
-    border:1px solid rgba(150,118,62,.45);box-shadow:inset 0 0 18px rgba(150,118,62,.14)}
-  .plate svg{width:100%;height:auto;max-height:172px;display:block;color:#4a3d28}
+  .plate{margin:0 0 12px;padding:6px 6px 5px;background:#fff8e6;
+    border:2px solid rgba(74,61,40,.7);border-radius:4px;
+    box-shadow:0 3px 0 rgba(74,61,40,.35),inset 0 0 18px rgba(150,118,62,.14)}
+  .plate svg{width:100%;height:auto;max-height:168px;display:block;color:#4a3d28}
+  .plate-small{margin-bottom:10px}
+  .plate-small svg{max-height:120px}
   .plate figcaption{text-align:center;font-style:italic;font-size:.86rem;color:#6d5a36;margin-top:5px;line-height:1.35}
   .plate figcaption b{font-style:normal;color:#43351c}
   .pg-body{font-size:clamp(.94rem,1.55vw,1.04rem);line-height:1.68;margin:0;text-align:justify;hyphens:auto}
@@ -479,7 +483,8 @@
   .swipe-hint svg{animation:nudge 2.4s ease-in-out infinite;flex:none}
   body.reader-locked{overflow:hidden}
   @media (max-width:760px){
-    .plate svg{max-height:138px}
+    .plate svg{max-height:132px}
+    .plate-small svg{max-height:96px}
     .cv-art svg{max-height:150px}
     .pg-body{line-height:1.6}
   }
@@ -600,7 +605,7 @@
   <!-- LIBRARY: 45 real case books -->
   <section id="library">
     <div class="file-head reveal"><span class="file-no">THE LIBRARY</span><h2>45 real case books</h2></div>
-    <p class="section-lede reveal">Every book below is a true story — a real company, a real fraud, real money gone. Tap any 3D book to pick it up — then swipe its pages with your hand, left and right, just like a real book. Every chapter carries a sketch drawing with the name of the person, place or thing in it. New documentaries from these files premiere on <a href="https://www.youtube.com/@DocFinanceFiles" target="_blank" rel="noopener" style="color:var(--gold);font-weight:600">youtube.com/@DocFinanceFiles</a>.</p>
+    <p class="section-lede reveal">Every book below is a true story — a real company, a real fraud, real money gone. Tap any 3D book to pick it up — then drag or flick its pages with your hand — they bend, lag, overshoot and settle with real paper physics, just like a real book. Every page opens with an anime-style picture that shows that page's whole story, and the words below it tell the same story. New documentaries from these files premiere on <a href="https://www.youtube.com/@DocFinanceFiles" target="_blank" rel="noopener" style="color:var(--gold);font-weight:600">youtube.com/@DocFinanceFiles</a>.</p>
 
     <div class="lib-tools reveal">
       <input class="lib-search" id="libSearch" type="search" placeholder="Search a case — try Madoff, crypto, bank…" aria-label="Search case books" />
@@ -722,7 +727,7 @@
         <div class="reader-page-no" id="readerPageNo">Cover</div>
         <div class="swipe-hint">
           <svg width="20" height="15" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3 3 9l5 6M16 3l5 6-5 6"/></svg>
-          <span id="swipeHintText">Swipe the page with your hand to open the book</span>
+          <span id="swipeHintText">Drag or flick the page — real paper physics will carry it</span>
         </div>
       </div>
       <button class="page-btn" id="pageNext" type="button" aria-label="Next page">›</button>
@@ -1325,7 +1330,207 @@ var BOOKS = [
     [["house","Mississippi — Bernie Ebbers' ranch"],["coin","$408 million of company loans"],["person","Bernard Ebbers — WorldCom's hostage chief executive"]]
   ];
 
-  /* ---------- reader: real 3D book with hand-flipped pages ---------- */
+
+  /* ---------- anime story pictures: the picture on top of every page
+     shows that page's whole story — setting, character, the thing it
+     happened to, and what happened — with a caption naming it ---------- */
+  /* [setting, subject, action, caption: the scene the picture shows] */
+  var SCENES = [
+    [["skyline","chart","rise","Munich celebrates as Wirecard joins the DAX and passes €24 billion"],["vault","coin","fake","The escrow vault holding €1.9 billion — the cash was never there"],["skyline","man","escape","Jan Marsalek vanishes while CEO Markus Braun is arrested"]],
+    [["skyline","towers","rise","Houston's Enron towers in the energy-trading boom"],["skyline","file","hidden","Billions of debt hidden in off-the-books partnerships"],["towers","chart","fall","Enron collapses — thousands lose jobs and pensions"]],
+    [["skyline","man","party","Bernie Madoff, Wall Street royalty, turns investors away"],["skyline","cheque","fake","Statements printed upstairs — no investments were ever made"],["skyline","man","prison","Madoff confesses and receives a 150-year sentence"]],
+    [["skyline","woman","party","Elizabeth Holmes promises hundreds of tests from one drop of blood"],["skyline","drop","fake","The Edison machine fails — tests secretly run on rival equipment"],["skyline","woman","prison","Theranos dissolves and Holmes is convicted of fraud"]],
+    [["island","man","party","Sam Bankman-Fried builds FTX into a $32 billion exchange"],["island","coin","money","Customer deposits funnelled into Alameda's risky bets"],["island","man","prison","A bank run exposes the $8 billion hole; Bankman-Fried is jailed"]],
+    [["tower","man","rise","Bernie Ebbers grows WorldCom through 60 acquisitions"],["skyline","chart","fake","$11 billion of fake profit hides the losses"],["skyline","woman","search","Auditor Cynthia Cooper uncovers the fraud and tells the board"]],
+    [["skyline","milk","party","Parmalat, Italy's beloved dairy empire, conquers the world"],["bank","cheque","fake","A forged bank letter claims €3.95 billion in the Caymans"],["skyline","man","prison","Calisto Tanzi is jailed as a €14 billion hole opens"]],
+    [["skyline","computer","rise","Satyam, jewel of India's IT boom, lists in New York"],["computer","file","fake","Fake invoices and ghost employees pad the accounts"],["skyline","man","court","Ramalinga Raju confesses; the government seizes the board"]],
+    [["towers","towers","money","Malaysia's 1MDB fund borrows billions for development"],["towers","yacht","money","Looted money buys a superyacht, mansions and a Hollywood film"],["towers","man","escape","Jho Low flees as Najib Razak falls and is convicted"]],
+    [["skyline","man","money","Charles Ponzi promises Boston 50% returns in 45 days"],["skyline","cheque","fake","Early investors are paid with new investors' money"],["skyline","man","prison","A bank run ends the scheme; Ponzi goes to prison"]],
+    [["skyline","woman","party","Ruja Ignatova sells OneCoin as the 'Bitcoin killer'"],["skyline","coin","fake","No blockchain, no value — the mining was faked"],["skyline","woman","escape","Ignatova boards a flight to Athens and vanishes"]],
+    [["stadium","man","party","Promoters shout 'BitConnect!' to cheering conference crowds"],["phone","chart","fake","The magic trading bot never existed — it was a Ponzi"],["skyline","chart","fall","Regulators act and the coin loses 90% in days"]],
+    [["skyline","man","rise","Do Kwon's Terra promises a stable dollar and 20% yield"],["skyline","coin","crack","UST breaks its peg and Luna spirals to zero"],["skyline","man","escape","Do Kwon flees, then is arrested in Montenegro"]],
+    [["skyline","man","party","Gerald Cotten's QuadrigaCX becomes Canada's biggest exchange"],["skyline","lock","hidden","Only Cotten holds the cold-wallet keys"],["skyline","lock","search","Cotten dies in India; the wallets are found nearly empty"]],
+    [["skyline","computer","rise","Mt. Gox grows from trading cards to the world's biggest Bitcoin exchange"],["skyline","coin","hidden","Hackers quietly drain the wallets for years"],["skyline","man","court","850,000 Bitcoin gone; Mark Karpelès is arrested in Japan"]],
+    [["bank","bank","party","Barings, banker to the Queen since 1762"],["skyline","chart","hidden","Nick Leeson hides losses in secret account 88888"],["bank","bank","crack","£827 million of hidden losses kill Barings — sold for £1"]],
+    [["eiffel","man","hidden","Junior trader Jérôme Kerviel knows the control systems inside out"],["eiffel","chart","money","Secret bets reach €50 billion — more than the bank is worth"],["eiffel","man","prison","The €4.9 billion loss is revealed; Kerviel is jailed"]],
+    [["bank","bank","rise","Wells Fargo, America's admired cross-selling bank"],["bank","file","fake","Staff open millions of accounts customers never asked for"],["bank","scales","court","3.5 million fake accounts — the CEO falls, billions in fines"]],
+    [["factory","car","party","'Clean diesel' Volkswagens win over green drivers"],["factory","car","hidden","Software detects the emissions test and cheats it"],["factory","car","search","Regulators expose Dieselgate — 11 million cars affected"]],
+    [["skyline","coffee","rise","Luckin Coffee opens thousands of stores across China"],["skyline","coffee","fake","$310 million of sales are fabricated"],["skyline","woman","court","Luckin is delisted and pays $180 million to settle"]],
+    [["skyline","truck","rise","Trevor Milton promises hydrogen trucks worth more than Ford"],["skyline","truck","fake","The famous driving video — the truck only rolled downhill"],["skyline","man","prison","Milton is convicted of fraud; Nikola later goes bankrupt"]],
+    [["skyline","man","party","Lex Greensill's finance empire is valued at $4 billion"],["skyline","file","fake","Loans backed by hoped-for business, not real invoices"],["skyline","file","fall","Insurers walk away; Greensill collapses, $10 billion frozen"]],
+    [["skyline","man","money","Bill Hwang rebuilds his fortune with hidden swap positions"],["skyline","chart","hidden","No bank can see how exposed the others are"],["skyline","chart","fall","Margin calls cascade — banks lose over $10 billion"]],
+    [["skyline","man","rise","Jon Corzine sets out to build a mini-Goldman"],["skyline","vault","money","A $6.3 billion bet on European debt drains the firm"],["skyline","vault","search","$1.6 billion of customer money is missing in the final days"]],
+    [["skyline","man","party","Refco's celebrated IPO makes Phillip Bennett a star"],["skyline","file","hidden","$430 million of bad debt shuffled off the books"],["skyline","man","prison","Refco collapses in days; Bennett gets 16 years"]],
+    [["island","man","party","Allen Stanford's Caribbean bank sponsors million-dollar cricket"],["island","coin","money","Certificates of deposit fund jets, yachts and a Ponzi scheme"],["island","man","prison","Stanford is arrested and sentenced to 110 years"]],
+    [["hotel","man","party","Richard Scrushy lives like a rock star on HealthSouth's growth"],["skyline","chart","fake","Executives invent earnings in 'family meetings'"],["skyline","man","court","The CFO cooperates; $2.7 billion of earnings were fake"]],
+    [["skyline","man","rise","Dennis Kozlowski builds Tyco through hundreds of deals"],["house","coin","money","Company money buys mansions and a $6,000 shower curtain"],["skyline","man","prison","Kozlowski and Swartz are convicted of looting Tyco"]],
+    [["tower","man","rise","The Rigas family grows Adelphia into a cable giant"],["house","coin","hidden","$2.3 billion of family debt hidden off the books"],["skyline","man","prison","Adelphia collapses; John and Timothy Rigas go to prison"]],
+    [["store","man","party","'His prices are insane!' — Crazy Eddie conquers New York"],["store","file","fake","Inventory inflated and moved ahead of auditors' counts"],["skyline","man","escape","Eddie Antar flees to Israel, is extradited and jailed"]],
+    [["mountain","mountain","party","Bre-X announces a colossal gold discovery in Borneo"],["mountain","mountain","fake","Gold dust salted into barren rock samples"],["mountain","man","fall","No gold is found; de Guzman dies falling from a helicopter"]],
+    [["skyline","camera","party","Olympus, Japan's camera and medical giant"],["skyline","file","search","Michael Woodford questions a $687 million advisory fee"],["skyline","man","court","Woodford is fired, goes public, and executives are convicted"]],
+    [["factory","factory","party","Toshiba, pillar of Japanese industry"],["factory","chart","fake","Impossible targets met by cooking the books for seven years"],["skyline","man","court","¥151.8 billion overstated — the CEO resigns in disgrace"]],
+    [["bank","bank","party","Danske Bank, Denmark's most trusted bank"],["bank","coin","hidden","€200 billion of suspicious money flows through one tiny branch"],["bank","scales","court","Danske pleads guilty in the US and pays about $2 billion"]],
+    [["skyline","man","money","Jordan Belfort's Stratton Oakmont pumps worthless penny stocks"],["skyline","phone","crowd","The boiler room cold-calls victims with high-pressure scripts"],["skyline","man","prison","Belfort cooperates with the FBI and serves 22 months"]],
+    [["island","tent","party","Fyre Festival promises a luxury island weekend"],["island","man","money","Billy McFarland spends investor money on his lifestyle"],["island","tent","crack","Guests arrive to disaster tents and cheese sandwiches"]],
+    [["hotel","woman","party","Anna Sorokin poses as a wealthy German heiress in New York"],["hotel","cheque","fake","Forged bank statements and bounced cheques fund the lifestyle"],["skyline","woman","prison","Anna is convicted of grand larceny — $275,000 stolen"]],
+    [["plane","man","party","Teenage Frank Abagnale poses as a pilot, doctor and lawyer"],["skyline","cheque","fake","$2.5 million in bad cheques — by his own account"],["skyline","man","search","Later reporting finds far smaller crimes than the legend"]],
+    [["store","man","party","Teenager Barry Minkow becomes a carpet-cleaning star"],["store","carpet","fake","Huge restoration contracts that never existed"],["skyline","man","prison","ZZZZ Best collapses; Minkow goes to prison"]],
+    [["skyline","man","party","Russell Wasendorf, pillar of his Iowa community"],["skyline","file","fake","Bank statements forged with a scanner and a rented PO box"],["skyline","man","prison","A confession note reveals $215 million stolen; 50 years in prison"]],
+    [["phone","phone","rise","'Unbank yourself' — Celsius promises 18% yields"],["phone","coin","hidden","Risky bets and insider selling behind the scenes"],["phone","lock","crowd","Withdrawals frozen for 1.7 million customers; $4.7 billion owed"]],
+    [["crane","crane","rise","Carillion builds hospitals and runs Britain's services"],["crane","chart","hidden","Profits booked on losing contracts while debt balloons"],["crane","crane","crack","Carillion collapses with £7 billion of liabilities"]],
+    [["skyline","file","party","EY signs Wirecard's accounts for a decade"],["skyline","file","hidden","Warnings ignored — regulators investigate the critics instead"],["skyline","scales","court","The €1.9 billion hole is admitted; EY is fined and banned"]],
+    [["skyline","towers","rise","Lehman Brothers, 158 years old, survivor of the Depression"],["skyline","file","hidden","Repo 105 moves $50 billion off the books at quarter-end"],["skyline","towers","fall","15 September 2008 — the largest bankruptcy in history"]],
+    [["house","man","money","Bernie Ebbers borrows against his WorldCom shares for ranches and yachts"],["skyline","coin","hidden","The board lends him $408 million of company money"],["skyline","man","prison","WorldCom's fraud breaks; Ebbers loses everything and is jailed"]]
+  ];
+  var FEMALE_LEAD = { 3:1, 10:1, 19:1, 36:1 }; /* Theranos, OneCoin, Luckin, Anna */
+  var BUBBLE = { rise:"UP! UP!", party:"RICH!", money:"$$$", fake:"FAKE!", hidden:"HIDDEN!",
+    prison:"CAUGHT!", court:"GUILTY!", escape:"GONE!", fall:"CRASH!", crack:"BROKEN!",
+    search:"FOUND IT!", crowd:"OUR MONEY!", fire:"BURNING!" };
+  var EXPR = { rise:"confident", party:"confident", money:"greedy", fake:"scheming",
+    hidden:"scheming", prison:"despair", court:"shock", escape:"determined",
+    fall:"shock", crack:"shock", search:"determined", crowd:"shock", fire:"shock" };
+
+  /* anime character bust: big eyes, styled hair, expression tells the story */
+  function animeChar(cx, scale, female, expr, seed, hue){
+    var hairCols = ["#2b2118","#14100d","#5a3a1e","#8a8d91","#7a2e1d","#c9a227"];
+    var skins = ["#ffd9b8","#f4c08d","#e0a06a","#c47e4e","#ffe3c4"];
+    var hair = hairCols[seed % hairCols.length];
+    var skin = skins[seed % skins.length];
+    var suit = "hsl(" + hue + ",45%,30%)", suitD = "hsl(" + hue + ",50%,20%)";
+    var s = '<g transform="translate(' + (cx - 50 * scale) + ',' + (152 - 122 * scale) + ') scale(' + scale + ')" ' +
+      'stroke="#241a12" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">';
+    if (female) s += '<path d="M24 118C14 84 16 40 30 18 40 4 60 4 70 18 84 40 86 84 76 118 68 104 66 88 68 70L32 70C34 88 32 104 24 118Z" fill="' + hair + '"/>';
+    s += '<path d="M6 122C10 94 28 84 50 84 72 84 90 94 94 122Z" fill="' + suit + '"/>' +
+      '<path d="M38 86 50 108 62 86 56 84 50 92 44 84Z" fill="#fdf6e3"/>' +
+      '<path d="M47 92h6l-1.5 16L50 114 48.5 108Z" fill="#a30500"/>' +
+      '<path d="M38 86 28 96 40 122M62 86l10 10-12 26" fill="none" stroke="' + suitD + '"/>' +
+      '<rect x="43" y="70" width="14" height="16" rx="5" fill="' + skin + '"/>' +
+      '<circle cx="27" cy="48" r="5" fill="' + skin + '"/><circle cx="73" cy="48" r="5" fill="' + skin + '"/>' +
+      '<path d="M27 36C27 58 36 76 50 82 64 76 73 58 73 36 73 20 63 12 50 12 37 12 27 20 27 36Z" fill="' + skin + '"/>' +
+      '<path d="M58 16C68 22 73 28 73 40 73 60 65 76 54 81 62 62 63 36 58 16Z" fill="rgba(160,90,40,.20)" stroke="none"/>';
+    /* hair */
+    if (female) {
+      s += '<path d="M25 44C20 16 34 4 50 4 66 4 80 16 75 44 70 28 64 22 58 30 54 20 44 18 38 28 32 22 28 30 25 44Z" fill="' + hair + '"/>' +
+        '<path d="M27 40C24 58 26 74 31 86 27 66 28 52 31 42ZM73 40C76 58 74 74 69 86 73 66 72 52 69 42Z" fill="' + hair + '"/>';
+    } else if (seed % 4 === 0) { /* spiky */
+      s += '<path d="M26 42 24 20 34 28 34 8 44 22 50 2 56 22 66 8 66 28 76 20 74 42 66 28 58 34 50 26 42 34 34 28Z" fill="' + hair + '"/>';
+    } else if (seed % 4 === 1) { /* sleek sweep */
+      s += '<path d="M25 44C22 16 38 6 54 8 70 10 77 24 75 44 68 26 52 20 40 26 32 30 28 36 25 44Z" fill="' + hair + '"/>';
+    } else if (seed % 4 === 2) { /* short crop */
+      s += '<path d="M26 40C24 18 36 8 50 8 64 8 76 18 74 40 66 26 34 26 26 40Z" fill="' + hair + '"/>';
+    } else { /* wavy fringe */
+      s += '<path d="M25 46C20 18 34 6 50 6 66 6 80 18 75 46 72 32 66 30 62 38 58 28 50 28 46 38 42 28 34 30 30 40 27 34 26 40 25 46Z" fill="' + hair + '"/>';
+    }
+    /* eyes, brows, mouth by expression */
+    var eye = function(x, pupilDx, pupilR, lid){
+      return '<ellipse cx="' + x + '" cy="50" rx="6.4" ry="' + (lid ? 5 : 8) + '" fill="#fff"/>' +
+        '<circle cx="' + (x + pupilDx) + '" cy="51" r="' + pupilR + '" fill="#3a2415" stroke="none"/>' +
+        '<circle cx="' + (x + pupilDx + 1.6) + '" cy="47.5" r="1.7" fill="#fff" stroke="none"/>' +
+        '<path d="M' + (x - 7) + ' 45C' + (x - 3) + ' 41 ' + (x + 3) + ' 41 ' + (x + 7) + ' 45" fill="none" stroke-width="3.2"/>' +
+        (female ? '<path d="M' + (x - 7) + ' 45l-3.5-2.5M' + (x + 7) + ' 45l3.5-2.5" fill="none" stroke-width="2"/>' : '');
+    };
+    if (expr === "confident" || expr === "greedy") {
+      s += eye(39, 0, 3.6) + eye(61, 0, 3.6) +
+        '<path d="M32 38C36 35 42 35 46 37M54 37C58 35 64 35 68 38" fill="none"/>' +
+        '<path d="M42 68C46 73 54 73 58 68 54 70 46 70 42 68Z" fill="#fff"/>' +
+        '<path d="M30 62l7 2M70 62l-7 2" stroke="#e58a7a" fill="none"/>';
+      if (expr === "greedy") s += '<text x="33" y="55" font-size="11" font-weight="bold" fill="#b08a2e" stroke="none" font-family="Arial">$</text>' +
+        '<text x="55" y="55" font-size="11" font-weight="bold" fill="#b08a2e" stroke="none" font-family="Arial">$</text>';
+    } else if (expr === "scheming") {
+      s += eye(39, 3, 3.2, 1) + eye(61, 3, 3.2, 1) +
+        '<path d="M32 37l14 3M68 37L54 40" fill="none"/>' +
+        '<path d="M43 70C48 67 54 67 59 64" fill="none"/>' +
+        '<path d="M78 30c4 6 4 10 0 13-4-3-4-7 0-13Z" fill="#9fd4e8"/>';
+    } else if (expr === "shock") {
+      s += eye(39, 0, 1.9) + eye(61, 0, 1.9) +
+        '<path d="M32 34C36 31 42 31 46 33M54 33C58 31 64 31 68 34" fill="none"/>' +
+        '<ellipse cx="50" cy="70" rx="5" ry="6.5" fill="#7a2e1d"/>' +
+        '<path d="M80 24c5 7 5 12 0 15-5-3-5-8 0-15ZM20 24c-5 7-5 12 0 15 5-3 5-8 0-15Z" fill="#9fd4e8"/>';
+    } else if (expr === "despair") {
+      s += '<path d="M32 50C36 55 42 55 46 50M54 50C58 55 64 55 68 50" fill="none" stroke-width="3"/>' +
+        '<path d="M32 38l13 4M68 38L55 42" fill="none"/>' +
+        '<path d="M43 72C47 68 53 68 57 72" fill="none"/>' +
+        '<path d="M33 56c3 5 3 9 0 11-3-2-3-6 0-11ZM67 56c3 5 3 9 0 11-3-2-3-6 0-11Z" fill="#9fd4e8"/>';
+    } else { /* determined */
+      s += eye(39, 1.5, 3.4) + eye(61, 1.5, 3.4) +
+        '<path d="M32 36l14 4M68 36L54 40" fill="none" stroke-width="3"/>' +
+        '<path d="M42 67h16l-2 6H44Z" fill="#fff"/>';
+    }
+    s += '<path d="M50 56l-2 6h3" fill="none" stroke-width="1.8"/>';
+    return s + '</g>';
+  }
+
+  /* anime action effects drawn over the scene */
+  function actionSVG(action){
+    var red = '#a30500', gold = '#b08a2e', ink = '#241a12';
+    var g = function(inner, col, w){ return '<g fill="none" stroke="' + (col || ink) + '" stroke-width="' + (w || 3) + '" stroke-linecap="round" stroke-linejoin="round">' + inner + '</g>'; };
+    switch (action) {
+      case "rise": return g('<path d="M150 118 178 84l14 10 22-34"/><path d="M196 58h20v20"/>', gold, 4) +
+        g('<circle cx="160" cy="42" r="9"/><circle cx="188" cy="30" r="7"/><circle cx="138" cy="58" r="6"/>', gold);
+      case "party": return g('<path d="M128 26l3 8 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1Z" fill="#ffd95e"/><path d="M186 18l2.5 7 7 1-5 5 1.5 7-6-3.5-6 3.5 1.5-7-5-5 7-1Z" fill="#ffd95e"/><circle cx="158" cy="52" r="3.5" fill="' + red + '"/><circle cx="202" cy="58" r="3.5" fill="' + gold + '"/><path d="M140 74c4-4 8-4 12 0M196 84c4-4 8-4 12 0"/>', gold);
+      case "money": return g('<rect x="132" y="18" width="30" height="16" rx="2" transform="rotate(-14 147 26)" fill="#cfe8c0"/><rect x="176" y="34" width="30" height="16" rx="2" transform="rotate(12 191 42)" fill="#cfe8c0"/><rect x="150" y="52" width="30" height="16" rx="2" transform="rotate(-6 165 60)" fill="#cfe8c0"/><circle cx="206" cy="20" r="8" fill="#ffd95e"/><circle cx="122" cy="44" r="6" fill="#ffd95e"/>', '#4a7a3a');
+      case "fake": return g('<circle cx="168" cy="62" r="34"/><path d="M144 38l48 48"/>', red, 5);
+      case "hidden": return g('<path d="M126 44c14-16 34-24 52-24s38 8 52 24c-14 16-34 24-52 24s-38-8-52-24Z"/><circle cx="178" cy="44" r="11"/><path d="M132 20l92 52"/>', red, 3.5);
+      case "prison": return g('<path d="M18 6v138M48 6v138M78 6v138M108 6v138M138 6v138M168 6v138M198 6v138M8 22h204M8 128h204"/>', '#3a3f47', 5);
+      case "court": return g('<path d="M150 96l34-34"/><rect x="172" y="34" width="40" height="18" rx="4" transform="rotate(45 192 43)" fill="#8a5a2e"/><path d="M132 122h64M140 132h48"/><path d="M146 66l-10-8M160 52l-6-12M196 78l12-6"/>', '#8a5a2e', 3.5);
+      case "escape": return g('<path d="M132 130C160 102 182 72 200 42" stroke-dasharray="2 9" stroke-width="4"/><path d="M182 26l26-8-8 24-7-9-13 3 6-6Z" fill="#fdf6e3"/><path d="M60 132h22M96 138h22"/>', ink, 3);
+      case "fall": return g('<path d="M132 34l26 22 14-8 30 44"/><path d="M186 92h18v-18"/>', red, 4) +
+        g('<path d="M120 132l14-10 8 8 16-12 10 10"/>', ink, 2.5);
+      case "crack": return g('<path d="M150 8l-12 30 16 14-20 30 14 16-18 34"/><path d="M138 38l-24 6M154 52l24-8M134 82l-26 10M148 98l26 4"/>', ink, 3);
+      case "search": return g('<circle cx="164" cy="58" r="34" fill="rgba(190,225,245,.35)"/><path d="M188 84l30 34" stroke-width="9"/>', ink, 4);
+      case "crowd": return g('<circle cx="128" cy="112" r="11" fill="#4a3d28"/><circle cx="158" cy="106" r="12" fill="#4a3d28"/><circle cx="190" cy="112" r="11" fill="#4a3d28"/><path d="M112 140c2-14 10-20 16-20s14 6 16 20M142 140c2-16 10-22 16-22s14 6 16 22M174 140c2-14 10-20 16-20s14 6 16 20" fill="#4a3d28"/><path d="M124 92l-6-14M196 92l6-14"/>', ink, 3);
+      case "fire": return g('<path d="M140 140c-12-18 2-28 0-44 10 8 12 16 10 24 8-6 8-16 6-26 16 14 20 30 8 46Z" fill="#f07818"/><path d="M188 140c-9-14 1-22 0-34 8 6 9 12 8 18 6-5 6-12 5-20 12 11 15 23 6 36Z" fill="#e10600"/>', red, 2.5);
+      default: return "";
+    }
+  }
+
+  var sceneUid = 0;
+  function sceneSVG(bookIdx, chIdx){
+    var b = BOOKS[bookIdx];
+    var sc = (SCENES[bookIdx] || SCENES[0])[chIdx];
+    var bg = sc[0], subject = sc[1], action = sc[2], caption = sc[3];
+    var uid = ++sceneUid;
+    var isPerson = (subject === "man" || subject === "woman");
+    var female = subject === "woman" || (!isPerson && FEMALE_LEAD[bookIdx]);
+    var expr = EXPR[action] || "confident";
+    var seed = bookIdx * 3 + chIdx;
+    /* radiating anime speed lines */
+    var lines = "";
+    for (var i = 0; i < 22; i++) {
+      var a = (i / 22) * Math.PI * 2 + (seed % 5) * 0.13;
+      var r1 = 58 + (i % 3) * 14, r2 = 150;
+      lines += '<line x1="' + (160 + Math.cos(a) * r1 * 1.5).toFixed(1) + '" y1="' + (82 + Math.sin(a) * r1 * 0.72).toFixed(1) +
+        '" x2="' + (160 + Math.cos(a) * r2 * 1.5).toFixed(1) + '" y2="' + (82 + Math.sin(a) * r2 * 0.72).toFixed(1) + '"/>';
+    }
+    var bubble = BUBBLE[action] || "";
+    var bw = bubble.length * 7.4 + 22;
+    var bx = isPerson ? 214 - bw : 104;
+    var bubbleSVG = bubble ?
+      '<g><path d="M' + (bx + bw * 0.35) + ' 34l-8 16 20-13Z" fill="#fff" stroke="#241a12" stroke-width="2.2"/>' +
+      '<rect x="' + bx + '" y="6" width="' + bw + '" height="30" rx="15" fill="#fff" stroke="#241a12" stroke-width="2.4"/>' +
+      '<text x="' + (bx + bw / 2) + '" y="27" text-anchor="middle" font-family="Arial Narrow,Arial" font-weight="bold" font-size="15" letter-spacing="1" fill="#a30500">' + bubble + '</text></g>' : "";
+    var objectSVG = isPerson ? "" :
+      '<g transform="translate(106,44) scale(0.5)" fill="rgba(255,248,230,.55)" stroke="#241a12" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">' +
+      (MOTIFS[subject] || MOTIFS.file) + '</g>';
+    return '<svg viewBox="0 0 320 165" role="img" aria-label="' + esc(caption) + '">' +
+      '<defs><linearGradient id="sky' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="hsl(' + b.h + ',62%,82%)"/><stop offset="1" stop-color="hsl(' + ((b.h + 40) % 360) + ',58%,64%)"/></linearGradient>' +
+      '<pattern id="tone' + uid + '" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="rgba(36,26,18,.20)"/></pattern>' +
+      '<clipPath id="clip' + uid + '"><rect width="320" height="165"/></clipPath></defs>' +
+      '<g clip-path="url(#clip' + uid + ')">' +
+      '<rect width="320" height="165" fill="url(#sky' + uid + ')"/>' +
+      '<rect width="320" height="165" fill="url(#tone' + uid + ')"/>' +
+      '<g stroke="rgba(255,255,255,.55)" stroke-width="2.4">' + lines + '</g>' +
+      '<g transform="translate(34,14) scale(1.15,1.05)" fill="none" stroke="rgba(36,26,18,.38)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+      (MOTIFS[bg] || MOTIFS.skyline) + '</g>' +
+      '<rect y="146" width="320" height="19" fill="rgba(36,26,18,.28)"/>' +
+      '<g transform="translate(50,8)">' + objectSVG +
+      animeChar(isPerson ? 104 : 52, isPerson ? 1.14 : 1.04, female, expr, seed, b.h) +
+      actionSVG(action) + bubbleSVG + '</g></g>' +
+      '<rect x="1.5" y="1.5" width="317" height="162" fill="none" stroke="#241a12" stroke-width="3"/></svg>';
+  }
+
+  /* ---------- reader: real 3D book, pages flipped by paper physics ---------- */
   var reader = document.getElementById("reader");
   var stage = document.getElementById("bookStage");
   var readerTitle = document.getElementById("readerTitle");
@@ -1340,9 +1545,10 @@ var BOOKS = [
   var chapterWords = ["Chapter One", "Chapter Two", "Chapter Three"];
   var curIdx = 0, pages = [], mode = "spread", flipped = 0, pageIdx = 0, animating = false, bookEl = null;
 
-  function plateHTML(art, figNo){
-    return '<figure class="plate">' + sketchSVG(art[0]) +
-      '<figcaption>Fig. ' + figNo + ' — <b>' + esc(art[1]) + '</b></figcaption></figure>';
+  function plateHTML(bookIdx, chIdx, figNo, small){
+    var caption = (SCENES[bookIdx] || SCENES[0])[chIdx][3];
+    return '<figure class="plate' + (small ? ' plate-small' : '') + '">' + sceneSVG(bookIdx, chIdx) +
+      '<figcaption>Fig. ' + figNo + ' — <b>' + esc(caption) + '</b></figcaption></figure>';
   }
   function buildPages(i){
     var b = BOOKS[i], art = ART[i] || ART[0];
@@ -1356,27 +1562,27 @@ var BOOKS = [
       { cls:"cover-face", html:
         '<span class="cover-frame"></span><div class="cv-cat">DocFinanceFiles · Case Book</div>' +
         '<div class="cv-title">' + esc(b.t) + '</div><p class="cv-sub">' + esc(b.s) + '</p>' +
-        '<div class="cv-art">' + sketchSVG(art[0][0]) + '</div>' +
+        '<div class="cv-art">' + sceneSVG(i, 0) + '</div>' +
         '<div class="cv-amt">' + esc(b.a) + '</div><div class="cv-brand">DocFinanceFiles</div>' },
-      { cls:"", html:'<div class="pg-center"><div class="orn">✦ ✦ ✦</div>' +
+      { cls:"", html: plateHTML(i, 1, 2, true) + '<div class="pg-center">' +
         '<div class="pg-head">DocFinanceFiles Case Book</div>' +
         '<h2 class="pg-title">' + esc(b.t) + '</h2><p class="pg-sub">' + esc(b.s) + '</p>' +
         '<div class="pg-rule"></div><p class="pg-amt">' + esc(b.a) + '</p>' +
         '<dl class="pg-meta"><div><dt>Country</dt><dd>' + esc(b.c) + '</dd></div>' +
         '<div><dt>Year it broke</dt><dd>' + b.y + '</dd></div>' +
         '<div><dt>Category</dt><dd>' + esc(b.cat) + '</dd></div>' +
-        '<div><dt>Chapters</dt><dd>Three, with sketches</dd></div></dl></div>' },
+        '<div><dt>Chapters</dt><dd>Three, with anime story pictures</dd></div></dl></div>' },
       { cls:"", html:'<div class="pg-head">' + chapterWords[0] + '</div><h3 class="pg-chapter">' + chapterNames[0] + '</h3><div class="pg-rule"></div>' +
-        plateHTML(art[0], 1) + '<p class="pg-body">' + esc(b.ch[0]) + '</p>' },
+        plateHTML(i, 0, 1) + '<p class="pg-body">' + esc(b.ch[0]) + '</p>' },
       { cls:"", html:'<div class="pg-head">' + chapterWords[1] + '</div><h3 class="pg-chapter">' + chapterNames[1] + '</h3><div class="pg-rule"></div>' +
-        plateHTML(art[1], 2) + '<p class="pg-body">' + esc(b.ch[1]) + '</p>' },
+        plateHTML(i, 1, 2) + '<p class="pg-body">' + esc(b.ch[1]) + '</p>' },
       { cls:"", html:'<div class="pg-head">' + chapterWords[2] + '</div><h3 class="pg-chapter">' + chapterNames[2] + '</h3><div class="pg-rule"></div>' +
-        plateHTML(art[2], 3) + '<p class="pg-body">' + esc(b.ch[2]) + '</p>' },
-      { cls:"", html:'<div class="pg-center"><span class="stamp">End of File</span>' +
+        plateHTML(i, 2, 3) + '<p class="pg-body">' + esc(b.ch[2]) + '</p>' },
+      { cls:"", html: plateHTML(i, 2, 3, true) + '<div class="pg-center"><span class="stamp">End of File</span>' +
         '<p class="pg-sub">The next case in the library is <strong>' + esc(next.t) + '</strong> — ' + esc(next.s.toLowerCase()) + '.</p>' +
         '<p><button class="btn btn-red" type="button" data-open="' + ((i + 1) % BOOKS.length) + '">Read next: ' + esc(next.t) + '</button></p>' +
         '<p><a class="btn btn-ghost" href="https://www.youtube.com/@DocFinanceFiles" target="_blank" rel="noopener">Watch on YouTube</a></p></div>' },
-      { cls:"", html:'<div class="pg-head">From the same shelf</div><h3 class="pg-chapter">More case books</h3><div class="pg-rule"></div>' +
+      { cls:"", html: plateHTML(i, 1, 2, true) + '<div class="pg-head">From the same shelf</div><h3 class="pg-chapter">More case books</h3><div class="pg-rule"></div>' +
         '<p class="pg-sub" style="text-align:center">Real frauds, real money, real paper trails — pick the next file.</p>' +
         '<div class="more-list">' + list + '</div>' },
       { cls:"backcover-face", html:
@@ -1384,7 +1590,7 @@ var BOOKS = [
         '<p class="bc-blurb">“' + esc(b.s) + '.”<br><br>' + esc(b.t) + ' · ' + esc(b.c) + ', ' + b.y +
         ' — ' + esc(b.a.toLowerCase()) + '. One of 45 true case books in the DocFinanceFiles library, ' +
         'each told from the public record.</p>' +
-        '<div class="cv-art">' + sketchSVG(art[2][0]) + '</div>' +
+        '<div class="cv-art">' + sceneSVG(i, 2) + '</div>' +
         '<div class="barcode"><i></i><span>DOCFINANCEFILES · ' + b.y + '</span></div>' }
     ];
   }
@@ -1436,6 +1642,9 @@ var BOOKS = [
   }
   function layout(keepTransform){
     if (!bookEl) return;
+    bookEl.querySelectorAll(".face").forEach(function(f){ f.style.transform = ""; });
+    bookEl.querySelectorAll(".shade").forEach(function(sh){ sh.style.background = ""; });
+    bookEl.style.setProperty("--desk-shadow", ".8");
     var leaves = pages.length / 2, i, el;
     if (mode === "spread") {
       for (i = 0; i < leaves; i++) {
@@ -1445,8 +1654,7 @@ var BOOKS = [
         setShade(el, 0);
       }
       if (!keepTransform) bookEl.style.transform = "translateX(" + shiftFor(flipped) + "%)";
-      bookEl.querySelector(".stack-l").style.opacity = flipped > 0 ? 1 : 0;
-      bookEl.querySelector(".stack-r").style.opacity = flipped < leaves ? 1 : 0;
+      setStacks(flipped);
     } else {
       pages.forEach(function(p, idx){
         el = pageEl(idx);
@@ -1455,8 +1663,7 @@ var BOOKS = [
         el.style.visibility = (idx < pageIdx || idx > pageIdx + 1) ? "hidden" : "visible";
         setShade(el, 0);
       });
-      bookEl.querySelector(".stack-l").style.opacity = pageIdx > 0 ? 1 : 0;
-      bookEl.querySelector(".stack-r").style.opacity = pageIdx < pages.length - 1 ? 1 : 0;
+      setStacks(pageIdx);
     }
     updateReaderUI();
   }
@@ -1465,125 +1672,239 @@ var BOOKS = [
   }
   function updateReaderUI(){
     var leaves = pages.length / 2, atStart, atEnd, label;
+    var effF = phys ? Math.round(flippedFloat()) : flipped;
+    var effP = phys ? Math.round(flippedFloat()) : pageIdx;
     if (mode === "spread") {
-      atStart = flipped === 0; atEnd = flipped === leaves;
-      label = atStart ? "Cover" : atEnd ? "Back cover" :
-        "Pages " + (flipped * 2) + "–" + (flipped * 2 + 1) + " of " + pages.length;
+      atStart = flipped === 0 && !phys; atEnd = flipped === leaves && !phys;
+      label = effF === 0 ? "Cover" : effF === leaves ? "Back cover" :
+        "Pages " + (effF * 2) + "–" + (effF * 2 + 1) + " of " + pages.length;
     } else {
-      atStart = pageIdx === 0; atEnd = pageIdx === pages.length - 1;
-      label = atStart ? "Cover" : atEnd ? "Back cover" : "Page " + (pageIdx + 1) + " of " + pages.length;
+      atStart = pageIdx === 0 && !phys; atEnd = pageIdx === pages.length - 1 && !phys;
+      label = effP === 0 ? "Cover" : effP === pages.length - 1 ? "Back cover" : "Page " + (effP + 1) + " of " + pages.length;
     }
     pageNo.textContent = label;
     btnPrev.disabled = atStart || animating;
     btnNext.disabled = atEnd || animating;
     progress.style.width = (visiblePage() / (pages.length - 1) * 100) + "%";
-    hintText.textContent = atStart ? "Swipe the page with your hand to open the book" :
-      atEnd ? "Swipe right to go back through the book" :
-      "Swipe left for the next page · swipe right to go back";
+    hintText.textContent = atStart ? "Drag or flick the page — real paper physics will carry it" :
+      atEnd ? "Drag or flick right to go back through the book" :
+      "Drag past the middle or flick · the page falls by gravity";
   }
 
-  function animateFlip(el, fromAngle, toAngle, shiftFrom, shiftTo, done){
-    if (reduced) { done(); return; }
-    animating = true; updateReaderUI();
-    var t0 = performance.now(), dur = 520;
-    function frame(now){
-      var p = Math.min(1, (now - t0) / dur);
-      var e = 1 - Math.pow(1 - p, 3);
-      var angle = fromAngle + (toAngle - fromAngle) * e;
-      el.style.transform = "rotateY(" + angle + "deg)";
-      setShade(el, Math.sin(Math.abs(angle) * Math.PI / 180) * 0.42);
-      if (mode === "spread" && shiftFrom !== shiftTo)
-        bookEl.style.transform = "translateX(" + (shiftFrom + (shiftTo - shiftFrom) * e) + "%)";
-      if (p < 1) requestAnimationFrame(frame);
-      else { animating = false; done(); }
-    }
-    requestAnimationFrame(frame);
+  /* ---------- paper physics ----------
+     A page is a hinged sheet with mass. While your finger holds it, a
+     spring pulls it toward your hand so it lags and bends like real
+     paper; when you let go it keeps its velocity (inertia), gravity
+     pulls it down to whichever side it has passed, air drag slows it,
+     and it slaps, bounces once and settles on the stack. A hard flick
+     carries enough energy to riffle the next page too. Grabbing a page
+     mid-flight catches it. q = 0 page flat on the right, 1 flat left. */
+  var phys = null, physRaf = 0;
+  var GRAV = 4.2; /* gravity torque on the hinged page */
+
+  function flippedFloat(){
+    if (!phys) return mode === "spread" ? flipped : pageIdx;
+    return phys.base + (phys.dir > 0 ? phys.q : phys.q - 1);
   }
-  function flip(dir){ /* dir 1 = next, -1 = previous */
-    if (animating || !bookEl) return;
-    var leaves = pages.length / 2, el;
-    if (mode === "spread") {
-      if (dir > 0 && flipped < leaves) {
-        el = leafEl(flipped); el.style.zIndex = 60;
-        animateFlip(el, 0, -180, shiftFor(flipped), shiftFor(flipped + 1), function(){ flipped++; layout(false); });
-      } else if (dir < 0 && flipped > 0) {
-        el = leafEl(flipped - 1); el.style.zIndex = 60;
-        animateFlip(el, -180, 0, shiftFor(flipped), shiftFor(flipped - 1), function(){ flipped--; layout(false); });
-      }
-    } else {
-      if (dir > 0 && pageIdx < pages.length - 1) {
-        el = pageEl(pageIdx); el.style.zIndex = 60; el.style.visibility = "visible";
-        animateFlip(el, 0, -180, 0, 0, function(){ pageIdx++; layout(false); });
-      } else if (dir < 0 && pageIdx > 0) {
-        el = pageEl(pageIdx - 1); el.style.zIndex = 60; el.style.visibility = "visible";
-        animateFlip(el, -180, 0, 0, 0, function(){ pageIdx--; layout(false); });
-      }
+  function setStacks(ff){
+    var total = mode === "spread" ? pages.length / 2 : pages.length - 1;
+    var lw = 3 + Math.max(0, Math.min(total, ff)) * 2.4;
+    var rw = 3 + Math.max(0, total - Math.max(0, Math.min(total, ff))) * 2.4;
+    var sl = bookEl.querySelector(".stack-l"), sr = bookEl.querySelector(".stack-r");
+    sl.style.width = lw + "px"; sl.style.left = (-lw + 3) + "px"; sl.style.opacity = ff > 0.02 ? 1 : 0;
+    sr.style.width = rw + "px"; sr.style.right = (-rw + 3) + "px"; sr.style.opacity = ff < total - 0.02 ? 1 : 0;
+  }
+  function shiftTarget(ff){
+    if (mode !== "spread") return 0;
+    var leaves = pages.length / 2;
+    if (ff < 1) return -25 * (1 - ff);
+    if (ff > leaves - 1) return 25 * (ff - (leaves - 1));
+    return 0;
+  }
+  function neighborEl(dir){
+    if (mode === "spread") return dir > 0 ? (flipped + 1 < pages.length / 2 ? leafEl(flipped + 1) : null)
+                                          : (flipped - 2 >= 0 ? leafEl(flipped - 2) : null);
+    return dir > 0 ? (pageIdx + 1 < pages.length ? pageEl(pageIdx + 1) : null)
+                   : (pageIdx - 1 >= 0 ? pageEl(pageIdx - 1) : null);
+  }
+  function renderPhys(){
+    var q = phys.q, lift = Math.sin(Math.PI * q);
+    var bend = Math.max(-1, Math.min(1, phys.v * 0.30 + (phys.target !== null ? (phys.target - q) * 1.7 : 0)));
+    var twist = phys.grabY * lift * 5;
+    phys.el.style.transform = "rotateY(" + (-180 * q) + "deg) rotateX(" + twist.toFixed(2) + "deg)";
+    var skew = (bend * lift * 3.2).toFixed(2);
+    if (phys.faceF) phys.faceF.style.transform = "skewY(" + skew + "deg)";
+    if (phys.faceB) phys.faceB.style.transform = "rotateY(180deg) skewY(" + (-skew) + "deg)";
+    phys.el.querySelectorAll(".shade").forEach(function(sh){
+      sh.style.opacity = lift * 0.5;
+      var x = 8 + q * 64;
+      sh.style.background = "linear-gradient(100deg,rgba(30,20,5,.5) " + x + "%,rgba(255,250,230,.38) " +
+        (x + 16) + "%,rgba(30,20,5,.42) " + (x + 34) + "%,transparent " + (x + 52) + "%)";
+    });
+    if (phys.neighbor) { /* air pushed ahead of the page lifts the next sheet */
+      var nl = lift * Math.min(0.055, 0.018 + Math.abs(phys.v) * 0.013);
+      phys.neighbor.style.visibility = "visible";
+      phys.neighbor.style.transform = "rotateY(" + (phys.dir > 0 ? -180 * nl : -180 + 180 * nl) + "deg)";
     }
+    setStacks(flippedFloat());
+    bookEl.style.transform = "translateX(" + phys.shift.toFixed(2) + "%) rotateZ(" + phys.wobble.toFixed(3) + "deg)";
+    var lk = Math.round(flippedFloat());
+    if (lk !== phys.labelKey) { phys.labelKey = lk; updateReaderUI(); }
+    bookEl.style.setProperty("--desk-shadow", (0.55 + lift * 0.45).toFixed(2));
+  }
+  function startPhys(el, dir, q, v, grabY, chain){
+    el.style.zIndex = 60; el.style.visibility = "visible";
+    phys = { el: el, dir: dir, q: q, v: v, target: null, grabY: grabY || 0,
+      base: mode === "spread" ? flipped : pageIdx, chain: chain || 0,
+      shift: shiftTarget(flipped), shiftV: 0, wobble: 0, wobbleV: 0,
+      neighbor: neighborEl(dir), last: performance.now(),
+      faceF: el.querySelector(".face.front"), faceB: el.querySelector(".face.back") };
+    animating = true; updateReaderUI();
+    cancelAnimationFrame(physRaf);
+    physRaf = requestAnimationFrame(stepPhys);
+    renderPhys();
+  }
+  function cancelPhys(){
+    cancelAnimationFrame(physRaf);
+    phys = null; animating = false;
+  }
+  function finishPhys(endQ, landV){
+    var dir = phys.dir, chain = phys.chain;
+    if (mode === "spread") flipped = phys.base + (endQ === 1 && dir > 0 ? 1 : endQ === 0 && dir < 0 ? -1 : 0);
+    else pageIdx = phys.base + (endQ === 1 && dir > 0 ? 1 : endQ === 0 && dir < 0 ? -1 : 0);
+    cancelPhys();
+    layout(false);
+    /* a hard flick still has energy: it riffles the next page */
+    var leaves = pages.length / 2;
+    var more = mode === "spread" ? (dir > 0 ? flipped < leaves : flipped > 0)
+                                 : (dir > 0 ? pageIdx < pages.length - 1 : pageIdx > 0);
+    if (more && chain < 2 && Math.abs(landV) > 2.9 && !reduced) {
+      var el = mode === "spread" ? leafEl(dir > 0 ? flipped : flipped - 1)
+                                 : pageEl(dir > 0 ? pageIdx : pageIdx - 1);
+      startPhys(el, dir, dir > 0 ? 0 : 1, landV * 0.52, 0, chain + 1);
+    }
+  }
+  function stepPhys(now){
+    if (!phys) return;
+    var dt = Math.min(0.033, (now - phys.last) / 1000);
+    phys.last = now;
+    var steps = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / steps, i;
+    for (i = 0; i < steps; i++) {
+      var a;
+      if (phys.target !== null) {
+        /* held by the hand: spring toward the finger, gravity still pulls */
+        a = 115 * (phys.target - phys.q) - 13.5 * phys.v +
+            GRAV * 0.45 * Math.sin(2 * Math.PI * (phys.q - 0.5));
+      } else {
+        /* free: gravity toward the nearer side, air drag, inertia */
+        a = GRAV * Math.sin(2 * Math.PI * (phys.q - 0.5)) -
+            0.30 * phys.v - 0.15 * phys.v * Math.abs(phys.v);
+        if (Math.abs(phys.v) < 0.05 && Math.abs(phys.q - 0.5) < 0.03)
+          a += 0.5 * (phys.v < 0 ? -1 : 1); /* upright page tips over */
+      }
+      phys.v += a * h;
+      phys.q += phys.v * h;
+      if (phys.target !== null) {
+        if (phys.q < 0) { phys.q = 0; phys.v = Math.max(0, phys.v); }
+        if (phys.q > 1) { phys.q = 1; phys.v = Math.min(0, phys.v); }
+      } else if (phys.q <= 0 || phys.q >= 1) {
+        var endQ = phys.q <= 0 ? 0 : 1, landV = phys.v;
+        phys.q = endQ;
+        if (Math.abs(landV) > 2.9 && phys.chain < 2) { renderPhys(); finishPhys(endQ, landV); return; }
+        if (Math.abs(landV) > 0.6) { /* page slap: bounce and settle */
+          phys.v = -landV * 0.24;
+          phys.wobbleV += landV * 0.30;
+        } else { renderPhys(); finishPhys(endQ, landV); return; }
+      }
+      /* the book body shifts and wobbles on its own springs */
+      var ts = shiftTarget(flippedFloat());
+      phys.shiftV += (60 * (ts - phys.shift) - 11 * phys.shiftV) * h;
+      phys.shift += phys.shiftV * h;
+      phys.wobbleV += (-150 * phys.wobble - 9 * phys.wobbleV) * h;
+      phys.wobble += phys.wobbleV * h;
+    }
+    renderPhys();
+    physRaf = requestAnimationFrame(stepPhys);
+  }
+  function flip(dir){ /* dir 1 = next, -1 = previous: an impulse, physics does the rest */
+    if (!bookEl || phys) return;
+    var leaves = pages.length / 2, el, ok;
+    if (mode === "spread") { ok = dir > 0 ? flipped < leaves : flipped > 0; el = ok ? leafEl(dir > 0 ? flipped : flipped - 1) : null; }
+    else { ok = dir > 0 ? pageIdx < pages.length - 1 : pageIdx > 0; el = ok ? pageEl(dir > 0 ? pageIdx : pageIdx - 1) : null; }
+    if (!ok) return;
+    if (reduced) {
+      if (mode === "spread") flipped += dir; else pageIdx += dir;
+      layout(false); return;
+    }
+    startPhys(el, dir, dir > 0 ? 0 : 1, dir > 0 ? 2.7 : -2.7, 0, 0);
   }
   btnNext.addEventListener("click", function(){ flip(1); });
   btnPrev.addEventListener("click", function(){ flip(-1); });
 
-  /* hand swipe / drag: the page follows your finger, then settles */
+  /* hand drag: your finger holds the page through the spring; the
+     target angle comes from real geometry — where the page edge would
+     be under your hand — so the page lags, bends and twists by grip */
   var drag = null;
+  function grabGeometry(ev){
+    var r = bookEl.getBoundingClientRect();
+    return { spineX: mode === "spread" ? r.left + r.width / 2 : r.left,
+             pageW: mode === "spread" ? r.width / 2 : r.width,
+             grabY: Math.max(-1, Math.min(1, (ev.clientY - r.top) / r.height * 2 - 1)) };
+  }
+  function targetFromPointer(ev){
+    var g = grabGeometry(ev);
+    var cosT = Math.max(-1, Math.min(1, (ev.clientX - g.spineX) / g.pageW + drag.offset));
+    return Math.acos(cosT) / Math.PI;
+  }
   stage.addEventListener("pointerdown", function(ev){
-    if (animating || !bookEl) return;
-    drag = { x: ev.clientX, y: ev.clientY, t: performance.now(), lx: ev.clientX, lt: performance.now(),
-             vx: 0, el: null, dir: 0, p: 0, moved: false };
+    if (!bookEl) return;
+    if (ev.target.closest && ev.target.closest("button,a")) return;
+    drag = { x: ev.clientX, moved: false, offset: 0, held: false };
     try { stage.setPointerCapture(ev.pointerId); } catch (e) {}
+    if (phys && !reduced) { /* catch the page mid-flight */
+      var g = grabGeometry(ev);
+      drag.offset = Math.cos(Math.PI * phys.q) - (ev.clientX - g.spineX) / g.pageW;
+      drag.held = true;
+      phys.grabY = g.grabY;
+      phys.target = targetFromPointer(ev);
+    }
   });
   stage.addEventListener("pointermove", function(ev){
-    if (!drag || animating) return;
-    var dx = ev.clientX - drag.x, now = performance.now();
-    if (now > drag.lt) { drag.vx = (ev.clientX - drag.lx) / (now - drag.lt); drag.lx = ev.clientX; drag.lt = now; }
+    if (!drag) return;
+    var dx = ev.clientX - drag.x;
     if (Math.abs(dx) > 7) drag.moved = true;
     if (!drag.moved) return;
-    var leaves = pages.length / 2;
-    if (!drag.el) {
-      if (dx < 0) { /* swipe left: turn to next page */
-        if (mode === "spread" && flipped < leaves) { drag.el = leafEl(flipped); drag.dir = 1; }
-        if (mode === "single" && pageIdx < pages.length - 1) { drag.el = pageEl(pageIdx); drag.dir = 1; }
-      } else if (dx > 0) { /* swipe right: turn back */
-        if (mode === "spread" && flipped > 0) { drag.el = leafEl(flipped - 1); drag.dir = -1; }
-        if (mode === "single" && pageIdx > 0) { drag.el = pageEl(pageIdx - 1); drag.dir = -1; }
-      }
-      if (drag.el) { drag.el.style.zIndex = 60; drag.el.style.visibility = "visible"; }
+    var g = grabGeometry(ev);
+    if (!drag.held) {
+      if (phys) return;
+      var dir = dx < 0 ? 1 : -1, leaves = pages.length / 2, el = null;
+      if (mode === "spread") el = dir > 0 ? (flipped < leaves ? leafEl(flipped) : null)
+                                          : (flipped > 0 ? leafEl(flipped - 1) : null);
+      else el = dir > 0 ? (pageIdx < pages.length - 1 ? pageEl(pageIdx) : null)
+                        : (pageIdx > 0 ? pageEl(pageIdx - 1) : null);
+      if (!el) return;
+      if (reduced) { flip(dir); drag = null; return; }
+      startPhys(el, dir, dir > 0 ? 0 : 1, 0, g.grabY, 0);
+      drag.offset = Math.cos(Math.PI * phys.q) - (ev.clientX - g.spineX) / g.pageW;
+      drag.held = true;
     }
-    if (!drag.el) return;
-    var pageW = mode === "spread" ? bookEl.clientWidth / 2 : bookEl.clientWidth;
-    drag.p = Math.max(0, Math.min(1, Math.abs(dx) / (pageW * 0.92)));
-    var angle = drag.dir > 0 ? -180 * drag.p : -180 + 180 * drag.p;
-    drag.el.style.transform = "rotateY(" + angle + "deg)";
-    setShade(drag.el, Math.sin(drag.p * Math.PI) * 0.42);
-    if (mode === "spread") {
-      var from = shiftFor(flipped), to = shiftFor(flipped + drag.dir);
-      bookEl.style.transform = "translateX(" + (from + (to - from) * drag.p) + "%)";
-    }
+    if (phys) { phys.grabY = g.grabY; phys.target = targetFromPointer(ev); }
   });
   function endDrag(ev){
     if (!drag) return;
     var d = drag; drag = null;
-    if (!d.moved) { /* a tap: page edges turn the page, buttons still work */
+    if (d.held && phys) { phys.target = null; return; } /* let go: inertia + gravity decide */
+    if (!d.moved) { /* a tap on a page edge turns it */
       if (ev.target.closest && ev.target.closest("button,a")) return;
       var r = bookEl.getBoundingClientRect();
       flip(ev.clientX > r.left + r.width * (mode === "spread" ? 0.5 : 0.42) ? 1 : -1);
-      return;
     }
-    if (!d.el) { layout(false); return; }
-    var flick = Math.abs(d.vx) > 0.45 && ((d.vx < 0) === (d.dir > 0));
-    var complete = d.p > 0.32 || flick;
-    var fromAngle = d.dir > 0 ? -180 * d.p : -180 + 180 * d.p;
-    var toAngle = complete ? (d.dir > 0 ? -180 : 0) : (d.dir > 0 ? 0 : -180);
-    var shiftFrom = mode === "spread" ? shiftFor(flipped) + (shiftFor(flipped + d.dir) - shiftFor(flipped)) * d.p : 0;
-    var shiftTo = mode === "spread" ? (complete ? shiftFor(flipped + d.dir) : shiftFor(flipped)) : 0;
-    animateFlip(d.el, fromAngle, toAngle, shiftFrom, shiftTo, function(){
-      if (complete) {
-        if (mode === "spread") flipped += d.dir; else pageIdx += d.dir;
-      }
-      layout(false);
-    });
   }
   stage.addEventListener("pointerup", endDrag);
-  stage.addEventListener("pointercancel", function(){ if (drag) { drag = null; layout(false); } });
+  stage.addEventListener("pointercancel", function(){
+    if (drag && drag.held && phys) phys.target = null;
+    drag = null;
+  });
   stage.addEventListener("click", function(ev){
     var btn = ev.target.closest && ev.target.closest("[data-open]");
     if (btn) openBook(parseInt(btn.getAttribute("data-open"), 10));
@@ -1594,15 +1915,16 @@ var BOOKS = [
     var b = BOOKS[i];
     lastFocus = document.activeElement;
     readerTitle.textContent = b.t;
-    readerSub.textContent = b.c + " · " + b.y + " · " + b.cat + " case · swipe to turn pages";
+    readerSub.textContent = b.c + " · " + b.y + " · " + b.cat + " case · anime story pictures · physics pages";
     pages = buildPages(i);
-    flipped = 0; pageIdx = 0; animating = false; drag = null;
+    flipped = 0; pageIdx = 0; drag = null; cancelPhys();
     reader.classList.add("open");
     document.body.classList.add("reader-locked");
     buildBook();
     document.getElementById("readerClose").focus();
   }
   function closeBook(){
+    cancelPhys(); drag = null;
     reader.classList.remove("open");
     document.body.classList.remove("reader-locked");
     if (lastFocus && lastFocus.focus) lastFocus.focus();
@@ -1621,6 +1943,7 @@ var BOOKS = [
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function(){
       if (wantMode() !== mode) {
+        cancelPhys(); drag = null;
         if (mode === "spread") pageIdx = Math.min(flipped * 2, pages.length - 1);
         else flipped = Math.min(Math.floor(pageIdx / 2), pages.length / 2);
         buildBook();
